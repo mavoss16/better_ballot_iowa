@@ -102,8 +102,16 @@ classify_districts <- function(election_year, chamber){
     left_join(
       general_long |>
         ungroup() |>
-        mutate(party = str_remove(party, "\\."), gen_party = value, gen_vote_pct = vote_pct) |>
-        select(district_num, party, candidate, gen_party, gen_vote_pct),
+        mutate(party = str_remove(party, "\\.")) |>
+        # One row per party: a race can have two candidates of one party
+        # (e.g. two independents in 2026 HD 15), which would duplicate that
+        # party's registration row
+        summarise(
+          candidate = paste(candidate, collapse = " / "),
+          gen_party = sum(value),
+          gen_vote_pct = sum(vote_pct),
+          .by = c(district_num, party)
+        ),
       by = c("district_num", "party")
     ) |>
     left_join(
